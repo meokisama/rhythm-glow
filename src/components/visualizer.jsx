@@ -3,6 +3,10 @@ import { Mic, MicOff, Play, Pause, FolderOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
+const FFT_SIZE = 1024;
+const SMOOTH_RATE = 0.1;
+const BOOST_RATE = 1;
+
 const AudioRGBAnalyzer = () => {
   const audioContextRef = useRef(null);
   const analyzerRef = useRef(null);
@@ -27,8 +31,8 @@ const AudioRGBAnalyzer = () => {
       analyzerRef.current = audioContextRef.current.createAnalyser();
 
       // Cấu hình analyzer
-      analyzerRef.current.fftSize = 512; // Độ phân giải frequency
-      analyzerRef.current.smoothingTimeConstant = 0.4; // Làm mượt
+      analyzerRef.current.fftSize = FFT_SIZE;
+      analyzerRef.current.smoothingTimeConstant = SMOOTH_RATE;
 
       return true;
     } catch (error) {
@@ -181,6 +185,13 @@ const AudioRGBAnalyzer = () => {
     }
   };
 
+  const lastR = useRef(0);
+  const lastG = useRef(0);
+  const lastB = useRef(0);
+  const lastSendTime = useRef(0);
+  const changeThreshold = 5; // RGB phải chênh lệch > changeThreshold
+  const minSendInterval = 50; // Khoảng 20 lần/giây
+
   // Hàm phân tích audio và tạo RGB
   const analyzeAudio = () => {
     if (!analyzerRef.current) return;
@@ -226,15 +237,26 @@ const AudioRGBAnalyzer = () => {
       }
       treble = treble / (bufferLength - trebleStart);
 
-      // Chuyển đổi từ 0-255 thành 0-255 với một chút boost
-      const r = Math.min(255, Math.floor(bass * 1.2));
-      const g = Math.min(255, Math.floor(mid * 1.2));
-      const b = Math.min(255, Math.floor(treble * 1.2));
+      const r = Math.min(255, Math.floor(bass * BOOST_RATE));
+      const g = Math.min(255, Math.floor(mid * BOOST_RATE));
+      const b = Math.min(255, Math.floor(treble * BOOST_RATE));
 
-      setRgbValues({ r, g, b });
+      // setRgbValues({ r, g, b });
+      // sendRCUCommand(r, g, b);
 
-      // Send command
-      sendRCUCommand(r, g, b);
+      if (
+        (Math.abs(r - lastR.current) > changeThreshold ||
+          Math.abs(g - lastG.current) > changeThreshold ||
+          Math.abs(b - lastB.current) > changeThreshold) &&
+        Date.now() - lastSendTime.current > minSendInterval
+      ) {
+        setRgbValues({ r, g, b });
+        sendRCUCommand(r, g, b);
+        lastR.current = r;
+        lastG.current = g;
+        lastB.current = b;
+        lastSendTime.current = Date.now();
+      }
     }
 
     // Tiếp tục phân tích
