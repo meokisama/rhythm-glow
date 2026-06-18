@@ -1,8 +1,8 @@
 {
-  "name": "engine",
-  "productName": "engine",
+  "name": "gnt-rhythm-glow",
+  "productName": "GNT Rhythm Glow",
   "version": "1.0.0",
-  "description": "My Electron application description",
+  "description": "Real-time audio visualizer that maps sound frequencies to RGB and drives RCU-controlled light strips.",
   "main": ".vite/build/main.js",
   "scripts": {
     "start": "electron-forge start",
